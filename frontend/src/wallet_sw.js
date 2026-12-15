@@ -22,7 +22,7 @@ precacheAndRoute(
 cleanupOutdatedCaches();
 
 // Navigations to /wallet/* fall back to the app shell so deep links work offline.
-// Everything Frappe owns is excluded - serving a cached shell for /api or /app would
+// Everything Frappe owns is excluded - serving a cached shell for /api or /desk would
 // break the desk and swallow API errors.
 const shell = BASE + "index.html";
 registerRoute(
@@ -37,7 +37,7 @@ registerRoute(
 		},
 		{
 			allowlist: [/^\/wallet(\/|$)/],
-			denylist: [/^\/api/, /^\/app/, /^\/files/, /^\/private/, /^\/assets\/frappe/],
+			denylist: [/^\/api/, /^\/desk/, /^\/files/, /^\/private/, /^\/assets\/frappe/],
 		}
 	)
 );

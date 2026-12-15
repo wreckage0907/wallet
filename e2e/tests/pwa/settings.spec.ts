@@ -34,6 +34,6 @@ test.describe('More', () => {
 	test('links out to the desk app', async ({ page }) => {
 		await expect(
 			page.getByRole('link', { name: /Open full app/ }),
-		).toHaveAttribute('href', '/app/wallet');
+		).toHaveAttribute('href', '/desk/wallet');
 	});
 });

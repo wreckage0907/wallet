@@ -59,7 +59,9 @@ Requires Frappe **v16.53.0** or later. Nothing else needs configuring:
   accepted without `developer_mode`.
 
 Connect as yourself, never as Administrator: Administrator is exempt from owner isolation.
-The server accepts any user with desk access, which every Wallet user has.
+The server accepts any user with desk access, which every Wallet user has. An OAuth bearer
+token is session-wide: the MCP write switch does not restrict direct REST calls, so connect
+only clients you trust.
 
 Verify by listing the tools:
 

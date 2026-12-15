@@ -105,7 +105,7 @@ def mark_setup_complete() -> bool:
 
 	`bench new-site` leaves the wizard un-run, and the desk sends anyone who lands on it
 	to the setup wizard - which a plain `Wallet User` has no permission to open, so
-	`/app/wallet` renders a "Not permitted" dialog instead of the workspace and every desk
+	`/desk/wallet` renders a "Not permitted" dialog instead of the workspace and every desk
 	spec fails on a fresh site. Nothing is wrong with the app's own permissions; a user
 	holding only `Wallet User` drives the desk perfectly well once this flag is set.
 

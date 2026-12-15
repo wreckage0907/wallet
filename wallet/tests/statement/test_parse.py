@@ -3,7 +3,7 @@
 
 """Tests for `wallet.statement.parse`.
 
-Pure functions over cell values, so no database - see `specs/testing.md`.
+Pure functions over cell values, so no database.
 
 The cases here are drawn from what Indian bank exports actually contain: `Dr`/`Cr`
 suffixes, accounting parentheses, dd/mm dates that only a column-wide look can tell from

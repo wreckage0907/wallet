@@ -3,8 +3,7 @@
 
 """Tests for the Wallet Transaction controller.
 
-Beside the controller rather than under `wallet/tests/`, because it is a doctype we own -
-see `specs/testing.md`.
+Beside the controller rather than under `wallet/tests/`, because it is a doctype we own.
 
 The controller is where four separate concerns meet on every save: validation, the sign
 convention, auto-categorization and the dedup fingerprint. Three of them have a

@@ -134,7 +134,7 @@ export default function Settings() {
 			</Card>
 
 			<Card className="!p-0 overflow-hidden">
-				<a href="/app/wallet" className="flex min-h-[56px] items-center gap-3 px-4 py-3">
+				<a href="/desk/wallet" className="flex min-h-[56px] items-center gap-3 px-4 py-3">
 					<ExternalLink size={18} className="text-ink-gray-5" />
 					<span className="min-w-0 flex-1">
 						<span className="block text-sm font-medium text-ink-gray-9">Open full app</span>

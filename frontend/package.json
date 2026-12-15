@@ -1,7 +1,9 @@
 {
   "name": "frontend",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.0.1",
+  "description": "Personal Finance Management",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,8 +18,7 @@
     "lucide-react": "^1.30.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "react-router-dom": "^7.18.2",
-    "recharts": "^3.10.1"
+    "react-router-dom": "^7.18.2"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",

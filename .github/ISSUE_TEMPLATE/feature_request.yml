@@ -1,0 +1,70 @@
+name: Feature request
+description: Propose a capability Wallet does not have yet.
+title: "feat: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Wallet is deliberately small: one person's accounts, one site, Indian retail
+        banking statements. Proposals that keep it that shape are the easiest to accept.
+
+        For anything larger than a tweak, say which layer it touches - the PWA, the
+        parser, the doctype schema, or the MCP tools - so the discussion starts in the
+        right place.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do today, and where does Wallet get in the way? Describe the situation, not the solution.
+      placeholder: "Every month I import three statements from the same account and have to re-categorise the same twelve shops by hand."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should Wallet do instead? A rough sketch is fine.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds you tried, or other designs you rejected and why.
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where would this live
+      options:
+        - PWA (/wallet)
+        - Desk (/desk/wallet)
+        - Import / statement parsing
+        - Categorization rules
+        - MCP tools (/api/v2/mcp)
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: sample
+    attributes:
+      label: Sample data or statement excerpt
+      description: If this is about parsing, paste a few anonymised rows, including the header line - column order and Dr/Cr suffixes are what the parser keys off.
+      render: shell
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Confirmations
+      options:
+        - label: I searched the existing issues and discussions for this proposal.
+          required: true
+        - label: This stays within a single-user, per-site dataset (no shared or multi-tenant accounting).
+          required: true
+        - label: I am willing to help test this if it gets built.

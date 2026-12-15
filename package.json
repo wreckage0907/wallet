@@ -1,6 +1,6 @@
 {
   "name": "wallet",
-  "version": "1.0.0",
+  "version": "0.0.1",
   "description": "Personal Finance Management",
   "main": "index.js",
   "scripts": {
@@ -8,6 +8,7 @@
     "dev": "cd frontend && yarn dev",
     "build": "cd frontend && yarn build",
     "lint": "cd frontend && yarn lint",
+    "check:contracts": "python3 scripts/check_instruction_contracts.py && python3 -m unittest scripts.tests.test_instruction_contracts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
@@ -15,8 +16,8 @@
     "test:e2e:report": "playwright show-report"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "girish.raghav2004@gmail.com",
+  "license": "MIT",
   "type": "commonjs",
   "devDependencies": {
     "@playwright/test": "^1.56.0",

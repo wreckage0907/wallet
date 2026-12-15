@@ -1,0 +1,66 @@
+name: CodeQL
+
+# Code scanning for the two languages the app is actually written in: the Python
+# server code under wallet/ and the PWA under frontend/. Results land in
+# Security -> Code scanning; a finding shows up on the PR that introduced it.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  schedule:
+    # Weekly, so a newly disclosed pattern is caught even on an untouched branch.
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+# Default to read-only; the analyze job widens this for itself only.
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-wallet-${{ github.event.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+      actions: read
+      # Both are required to upload the SARIF results to code scanning.
+      security-events: write
+      packages: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        language:
+          - javascript-typescript
+          - python
+
+    steps:
+      - name: Clone
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          # security-and-quality is a superset of the default suite: it adds
+          # maintainability queries on top of the security ones. Drop it if the noise
+          # outweighs the signal.
+          queries: security-and-quality
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v4
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"

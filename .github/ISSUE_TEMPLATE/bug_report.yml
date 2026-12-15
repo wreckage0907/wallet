@@ -1,0 +1,104 @@
+name: Bug report
+description: Something in Wallet is broken, wrong, or missing.
+title: "fix: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Wallet imports real bank statements, so please scrub
+        account numbers, balances and names before pasting anything here.
+
+        If the app crashed, the traceback from the browser console or from
+        `bench --site <site> console` matters more than the description.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+      placeholder: "I opened /wallet and the transactions list stayed empty even though the import said 42 rows were added."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps, starting from a known state.
+      placeholder: |
+        1. Import the attached HDFC statement
+        2. Open the Transactions tab
+        3. Filter by the current month
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Wallet version
+      description: The `__version__` value in `wallet/__init__.py`, or the output of `bench --site <site> list-apps`.
+      placeholder: "0.0.1"
+    validations:
+      required: true
+
+  - type: input
+    id: frappe-version
+    attributes:
+      label: Frappe version
+      description: Output of `bench version` (the frappe line is enough).
+      placeholder: "frappe 16.x.x"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where did it happen
+      options:
+        - PWA (/wallet)
+        - Desk (/desk/wallet)
+        - Import / statement parsing
+        - MCP tools (/api/v2/mcp)
+        - Somewhere else
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: How is Wallet installed
+      options:
+        - Local bench
+        - Docker / Frappe Manager
+        - Frappe Cloud
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      description: Only needed for UI bugs. Skip it for server-side problems.
+      placeholder: "Safari 18, iPhone 15"
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, traceback or screenshots
+      description: Paste the traceback, the failing network response, or drag in an image. This is rendered as code, so no need for backticks.
+      render: shell
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Confirmations
+      options:
+        - label: I searched the existing issues and this is not a duplicate.
+          required: true
+        - label: This report contains no real account numbers, balances or personal names.
+          required: true
+        - label: This is not a security issue (those go to the private advisory flow instead).
+          required: true

@@ -1,7 +1,7 @@
 # Importing statements
 
 Wallet has two faces. The PWA at `/wallet` is for the day to day — mobile-first,
-installable, works offline, and it records a transaction in about four taps. The Frappe desk
+installable, with an offline app shell, and it records a transaction in about four taps. The Frappe desk
 at `/desk/wallet` is for the heavier work: creating accounts, running imports, editing
 categorization rules.
 

@@ -8,17 +8,10 @@ import { useFrappeGetCall, useFrappeGetDocList, useFrappePostCall } from "frappe
 
 export const M = {
 	overview: "wallet.api.balance.get_overview",
-	accountBalance: "wallet.api.balance.get_account_balance",
 	cashflow: "wallet.api.balance.get_cashflow",
 	rebuild: "wallet.api.balance.rebuild_balances",
 	ensureSetup: "wallet.api.setup.ensure_setup",
 	restoreCategories: "wallet.api.setup.restore_default_categories",
-	parseStatement: "wallet.api.import_api.parse_statement",
-	commitImport: "wallet.api.import_api.commit_import",
-	updateMapping: "wallet.api.import_api.update_mapping",
-	setRowStatus: "wallet.api.import_api.set_row_status",
-	saveAsFormat: "wallet.api.import_api.save_as_format",
-	previewLayout: "wallet.api.import_api.preview_layout",
 	createTransaction: "wallet.api.transaction_api.create_transaction",
 	mcpAccess: "wallet.api.mcp_access.get_mcp_access",
 	setMcpWrites: "wallet.api.mcp_access.set_mcp_writes",
