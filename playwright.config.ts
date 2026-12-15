@@ -43,7 +43,7 @@ export default defineConfig({
 		// Undefined means "use this machine's zone", which is right for a developer whose
 		// laptop and site already agree. CI derives the value from the running site.
 		// auth.setup.ts fails loudly if the two ever disagree.
-		timezoneId: process.env.WALLET_E2E_TZ,
+		timezoneId: process.env.WALLET_E2E_TZ || undefined,
 		trace: 'on-first-retry',
 		video: 'retain-on-failure',
 		screenshot: 'only-on-failure',
