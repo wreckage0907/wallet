@@ -117,7 +117,7 @@ def check_python_source(path: Path, source: str) -> list[str]:
 def check_tracked_files() -> list[str]:
 	files = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z"]).decode().split("\0")
 	errors = []
-	for name in filter(None, files):
+	for name in (item for item in files if item):
 		path = ROOT / name
 		if path.suffix.lower() in STATEMENT_SUFFIXES:
 			errors.append(f"{name}: tracked bank-statement file extension is forbidden")
@@ -143,9 +143,16 @@ def check_legacy_routes() -> list[str]:
 
 
 def check_versions() -> list[str]:
-	namespace: dict[str, str] = {}
-	exec((WALLET / "__init__.py").read_text(), namespace)
-	version = namespace["__version__"]
+	module = ast.parse((WALLET / "__init__.py").read_text())
+	version = None
+	for node in module.body:
+		if isinstance(node, ast.Assign) and any(
+			isinstance(target, ast.Name) and target.id == "__version__" for target in node.targets
+		):
+			version = ast.literal_eval(node.value)
+			break
+	if not isinstance(version, str):
+		raise ContractError("wallet/__init__.py must define a string __version__")
 	errors = []
 	for relative in ("package.json", "frontend/package.json"):
 		data = json.loads((ROOT / relative).read_text())
