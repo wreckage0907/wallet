@@ -13,21 +13,21 @@
     "copy-html-entry": "cp ../wallet/public/frontend/index.html ../wallet/www/wallet.html"
   },
   "dependencies": {
-    "@rtcamp/frappe-ui-react": "^1.2.0",
-    "frappe-react-sdk": "^1.17.0",
-    "lucide-react": "^1.30.0",
+    "@rtcamp/frappe-ui-react": "^1.3.0",
+    "frappe-react-sdk": "^1.17.1",
+    "lucide-react": "^1.91.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "react-router-dom": "^7.18.2"
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "^6.0.3",
-    "oxlint": "^1.71.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "oxlint": "^1.97.0",
     "tailwindcss": "^4.3.3",
-    "vite": "^8.1.1",
+    "vite": "^8.4.2",
     "vite-plugin-pwa": "^1.3.0"
   }
 }
