@@ -4,7 +4,7 @@
 """Tests for the `User` document events this app attaches in `hooks.py`.
 
 Under `doc_events/` rather than beside a controller because `User` is not a doctype we
-own - see `specs/testing.md`. The file is named for the doctype the hook fires on.
+own. The file is named for the doctype the hook fires on.
 
 One hook: `after_insert` gives every new system user their own default categories and
 rules. It is the reason a holder who signs up after the app was installed gets the same

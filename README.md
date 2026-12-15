@@ -194,7 +194,7 @@ It opens your normal Frappe login and receives a token once you approve. There i
 | [Importing statements](docs/importing-statements.md) | The full import flow, saved formats, default categories, and reading the reconciliation |
 | [How it works](docs/how-it-works.md) | Data model, per-user isolation, the import pipeline, and the three de-duplication tiers |
 | [MCP server](docs/mcp.md) | Wallet's tools, the two-switch write gate, setup and verifying a connection |
-| [Specs](specs/README.md) | Working notes: open audit findings, security boundaries, development and testing |
+| [Specs](specs/README.md) | Instruction-audit evidence and archived historical notes |
 
 </samp>
 

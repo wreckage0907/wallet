@@ -3,7 +3,7 @@
 import unittest
 from pathlib import Path
 
-from scripts.check_instruction_contracts import ROOT, check_python_source
+from scripts.check_instruction_contracts import ROOT, check_markdown_links, check_python_source
 
 SOURCE = """
 import frappe
@@ -46,6 +46,9 @@ class TestInstructionContracts(unittest.TestCase):
 	def test_direct_settings_read_is_rejected(self):
 		errors = self.errors()
 		self.assertTrue(any("get_setting" in error for error in errors))
+
+	def test_repository_markdown_links_resolve(self):
+		self.assertEqual(check_markdown_links(), [])
 
 	def test_non_wallet_get_all_is_not_treated_as_financial_data(self):
 		self.assertEqual(self.errors('import frappe\nfrappe.get_all("User", filters={})\n'), [])

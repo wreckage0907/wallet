@@ -3,9 +3,9 @@
 
 """Fixture builders shared by the Python suites.
 
-The one module under `wallet/tests/` that mirrors no source file - see
-`specs/testing.md`. It exists because every suite needs the same four things (a user, an
-account, a category, a transaction) and a copy per file drifts.
+The one module under `wallet/tests/` that mirrors no source file. It exists because
+every suite needs the same four things (a user, an account, a category, a transaction) and
+a copy per file drifts.
 
 Everything here inserts as `frappe.session.user`, so callers wrap them in
 `frappe.tests.set_user` to decide who owns what. That is the whole point: owner isolation

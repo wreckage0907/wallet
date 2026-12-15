@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import ast
 import json
+import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -154,8 +156,25 @@ def check_versions() -> list[str]:
 	return errors
 
 
+def check_markdown_links() -> list[str]:
+	errors = []
+	for directory, dirs, files in os.walk(ROOT):
+		dirs[:] = [name for name in dirs if name not in {".git", "node_modules", "__pycache__"}]
+		for filename in files:
+			if not filename.endswith(".md"):
+				continue
+			path = Path(directory) / filename
+			for target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", path.read_text()):
+				target = target.split("#", 1)[0].strip()
+				if not target or "://" in target or target.startswith(("mailto:", "tel:")):
+					continue
+				if not (path.parent / target).exists():
+					errors.append(f"{path.relative_to(ROOT)}: broken relative link {target}")
+	return errors
+
+
 def main() -> int:
-	errors = check_tracked_files() + check_legacy_routes() + check_versions()
+	errors = check_tracked_files() + check_legacy_routes() + check_versions() + check_markdown_links()
 	for path in WALLET.rglob("*.py"):
 		errors.extend(check_python_source(path, path.read_text()))
 	if errors:
