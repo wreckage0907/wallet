@@ -48,18 +48,19 @@ setup('authenticate', async ({ page }) => {
 	const { message: zone } = await (
 		await page.request.get('/api/method/frappe.client.get_time_zone')
 	).json();
-	const siteOffset = utcOffsetMinutes(zone.time_zone);
+	const siteZone = zone.time_zone || 'Asia/Kolkata';
+	const siteOffset = utcOffsetMinutes(siteZone);
 	const browserOffset = await page.evaluate(() => new Date().getTimezoneOffset());
 
 	expect(
 		browserOffset,
 		`The browser is at UTC${offsetLabel(browserOffset)} but the site is on ` +
-			`${zone.time_zone} (UTC${offsetLabel(siteOffset)}). ` +
-			`Re-run with WALLET_E2E_TZ=${zone.time_zone}.`,
+			`${siteZone} (UTC${offsetLabel(siteOffset)}). ` +
+			`Re-run with WALLET_E2E_TZ=${siteZone}.`,
 	).toBe(siteOffset);
 
 	// The CSRF token only exists in the desk bootstrap; POST helpers read it from here.
-	await page.goto('/app');
+	await page.goto('/desk');
 	await page.waitForLoadState('networkidle');
 
 	const csrfToken = await page.evaluate(
