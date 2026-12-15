@@ -49,6 +49,68 @@ def _dotted_name(node: ast.AST) -> str:
 	return ""
 
 
+def _string_constants(tree: ast.AST) -> dict[str, str]:
+	"""Simple `NAME = "literal"` assignments, so checks see through aliases."""
+	constants: dict[str, str] = {}
+	for node in ast.walk(tree):
+		targets: list[ast.expr] = []
+		value: ast.expr | None = None
+		if isinstance(node, ast.Assign):
+			targets, value = node.targets, node.value
+		elif isinstance(node, ast.AnnAssign):
+			targets, value = [node.target], node.value
+		if isinstance(value, ast.Constant) and isinstance(value.value, str):
+			for target in targets:
+				if isinstance(target, ast.Name):
+					constants[target.id] = value.value
+	return constants
+
+
+def _resolved_str(node: ast.AST | None, constants: dict[str, str]) -> str | None:
+	if isinstance(node, ast.Constant) and isinstance(node.value, str):
+		return node.value
+	if isinstance(node, ast.Name):
+		return constants.get(node.id)
+	return None
+
+
+def _filters_data_has_owner(data: object) -> bool:
+	if isinstance(data, dict):
+		return "owner" in data or any(_filters_data_has_owner(value) for value in data.values())
+	if isinstance(data, list):
+		return (bool(data) and data[0] == "owner") or any(_filters_data_has_owner(item) for item in data)
+	return False
+
+
+def _filters_have_owner(node: ast.AST | None, constants: dict[str, str]) -> bool:
+	if node is None:
+		return False
+	if isinstance(node, ast.Constant) and isinstance(node.value, str):
+		try:
+			return _filters_data_has_owner(json.loads(node.value))
+		except (ValueError, TypeError):
+			return False
+	for sub in ast.walk(node):
+		if isinstance(sub, ast.Dict) and any(
+			_resolved_str(key, constants) == "owner" for key in sub.keys if key is not None
+		):
+			return True
+		if (
+			isinstance(sub, ast.List | ast.Tuple)
+			and sub.elts
+			and _resolved_str(sub.elts[0], constants) == "owner"
+		):
+			return True
+	return False
+
+
+def _arg(call: ast.Call, index: int, keyword: str) -> ast.expr | None:
+	for kw in call.keywords:
+		if kw.arg == keyword:
+			return kw.value
+	return call.args[index] if len(call.args) > index else None
+
+
 def _is_whitelisted(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
 	for decorator in node.decorator_list:
 		name = _dotted_name(decorator.func if isinstance(decorator, ast.Call) else decorator)
@@ -65,52 +127,56 @@ def check_python_source(path: Path, source: str) -> list[str]:
 
 	tree = ast.parse(source, filename=str(relative))
 	module = _module_name(path)
+	constants = _string_constants(tree)
 
-	for node in ast.walk(tree):
-		if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-			continue
-		qualified = f"{module}.{node.name}"
-		if _is_whitelisted(node):
-			arguments = [*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs]
-			arguments.extend(arg for arg in (node.args.vararg, node.args.kwarg) if arg)
-			for argument in arguments:
-				if argument.arg in {"self", "cls"}:
-					continue
-				if argument.annotation is None:
-					errors.append(
-						f"{relative}:{node.lineno}: whitelisted {node.name} parameter {argument.arg} needs a type"
-					)
-			if node.returns is None:
-				errors.append(f"{relative}:{node.lineno}: whitelisted {node.name} needs a return type")
-
-		for child in ast.walk(node):
-			if not isinstance(child, ast.Call):
-				continue
-			name = _dotted_name(child.func)
-			if name == "frappe.qb" or name.startswith("frappe.qb."):
+	def check_call(call: ast.Call, qualified: str) -> None:
+		name = _dotted_name(call.func)
+		if name == "frappe.qb" or name.startswith("frappe.qb."):
+			errors.append(f"{relative}:{call.lineno}: raw frappe.qb bypasses owner permission conditions")
+		if name == "frappe.db.get_single_value" and qualified != "wallet.settings.get_setting":
+			doctype = _resolved_str(_arg(call, 0, "doctype"), constants)
+			if doctype == "Wallet Settings":
 				errors.append(
-					f"{relative}:{child.lineno}: raw frappe.qb bypasses owner permission conditions"
+					f"{relative}:{call.lineno}: read Wallet Settings through wallet.settings.get_setting"
 				)
-			if name == "frappe.db.get_single_value" and child.args:
-				if isinstance(child.args[0], ast.Constant) and child.args[0].value == "Wallet Settings":
-					errors.append(
-						f"{relative}:{child.lineno}: read Wallet Settings through wallet.settings.get_setting"
-					)
-			if name != "frappe.get_all" or not child.args:
-				continue
-			if not isinstance(child.args[0], ast.Constant) or not str(child.args[0].value).startswith(
-				"Wallet "
-			):
-				continue
-			filters = next((kw.value for kw in child.keywords if kw.arg == "filters"), None)
-			has_owner = isinstance(filters, ast.Dict) and any(
-				isinstance(key, ast.Constant) and key.value == "owner" for key in filters.keys
+		if name not in {"frappe.get_all", "frappe.db.get_all", "get_all"}:
+			return
+		doctype = _resolved_str(_arg(call, 0, "doctype"), constants)
+		if not doctype or not doctype.startswith("Wallet "):
+			return
+		if (
+			not _filters_have_owner(_arg(call, 1, "filters"), constants)
+			and qualified not in UNSCOPED_GET_ALL_ALLOWLIST
+		):
+			errors.append(
+				f"{relative}:{call.lineno}: Wallet get_all needs an explicit owner filter "
+				f"or a reviewed allowlist entry ({qualified})"
 			)
-			if not has_owner and qualified not in UNSCOPED_GET_ALL_ALLOWLIST:
-				errors.append(
-					f"{relative}:{child.lineno}: Wallet get_all needs an explicit owner filter "
-					f"or a reviewed allowlist entry ({qualified})"
-				)
+
+	def visit(node: ast.AST, stack: list[str]) -> None:
+		if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+			if _is_whitelisted(node):
+				arguments = [*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs]
+				arguments.extend(arg for arg in (node.args.vararg, node.args.kwarg) if arg)
+				for argument in arguments:
+					if argument.arg in {"self", "cls"}:
+						continue
+					if argument.annotation is None:
+						errors.append(
+							f"{relative}:{node.lineno}: whitelisted {node.name} parameter {argument.arg} needs a type"
+						)
+				if node.returns is None:
+					errors.append(f"{relative}:{node.lineno}: whitelisted {node.name} needs a return type")
+			for stmt in node.body:
+				visit(stmt, [*stack, node.name])
+			return
+		if isinstance(node, ast.Call):
+			qualified = f"{module}.{'.'.join(stack)}" if stack else module
+			check_call(node, qualified)
+		for child in ast.iter_child_nodes(node):
+			visit(child, stack)
+
+	visit(tree, [])
 	return errors
 
 
@@ -129,15 +195,24 @@ def check_tracked_files() -> list[str]:
 	return errors
 
 
+LEGACY_APP_ROUTE = re.compile(r"/app(?:/|\b)")
+
+
+def _is_legacy_app_route(line: str) -> bool:
+	return bool(LEGACY_APP_ROUTE.search(line))
+
+
 def check_legacy_routes() -> list[str]:
 	errors = []
-	for directory in (ROOT / "frontend" / "src", ROOT / "e2e"):
+	for directory in (ROOT / "frontend" / "src", ROOT / "e2e", WALLET):
 		for path in directory.rglob("*"):
-			if path.is_file() and path.suffix in {".js", ".jsx", ".ts", ".tsx"}:
+			if path.is_file() and path.suffix in {".js", ".jsx", ".ts", ".tsx", ".py"}:
+				if "node_modules" in path.parts or "public" in path.parts or "__pycache__" in path.parts:
+					continue
 				for number, line in enumerate(path.read_text().splitlines(), 1):
-					if "/app/wallet" in line:
+					if _is_legacy_app_route(line):
 						errors.append(
-							f"{path.relative_to(ROOT)}:{number}: use /desk/wallet, not legacy /app/wallet"
+							f"{path.relative_to(ROOT)}:{number}: use /desk/..., not legacy /app/..."
 						)
 	return errors
 
@@ -155,12 +230,27 @@ def check_versions() -> list[str]:
 		raise ContractError("wallet/__init__.py must define a string __version__")
 	errors = []
 	for relative in ("package.json", "frontend/package.json"):
-		data = json.loads((ROOT / relative).read_text())
-		if data.get("version") != version:
-			errors.append(f"{relative}: version {data.get('version')!r} differs from wallet {version!r}")
-		if data.get("license", "MIT") != "MIT":
-			errors.append(f"{relative}: license must be MIT")
+		errors.extend(_manifest_errors(relative, json.loads((ROOT / relative).read_text()), version))
 	return errors
+
+
+def _manifest_errors(relative: str, data: dict, version: str) -> list[str]:
+	errors = []
+	if data.get("version") != version:
+		errors.append(f"{relative}: version {data.get('version')!r} differs from wallet {version!r}")
+	if data.get("license") != "MIT":
+		errors.append(f"{relative}: license must be present and MIT")
+	return errors
+
+
+def _markdown_link_target(raw: str) -> str:
+	"""Target from `(target)`, `(target "title")`, or `(<target> "title")`."""
+	raw = raw.strip()
+	parts = raw.split()
+	if raw.startswith("<"):
+		end = raw.find(">")
+		return raw[1:end] if end > 0 else raw[1:]
+	return parts[0] if parts else ""
 
 
 def check_markdown_links() -> list[str]:
@@ -171,8 +261,8 @@ def check_markdown_links() -> list[str]:
 			if not filename.endswith(".md"):
 				continue
 			path = Path(directory) / filename
-			for target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", path.read_text()):
-				target = target.split("#", 1)[0].strip()
+			for raw_target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", path.read_text()):
+				target = _markdown_link_target(raw_target).split("#", 1)[0].strip()
 				if not target or "://" in target or target.startswith(("mailto:", "tel:")):
 					continue
 				if not (path.parent / target).exists():

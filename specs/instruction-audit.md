@@ -32,7 +32,7 @@ judgment/context. A file can contain all three.
 
 ## Enforcement added before pruning
 
-`scripts/check_instruction_contracts.py` and its seven self-tests now enforce:
+`scripts/check_instruction_contracts.py` and its self-tests now enforce:
 
 - no tracked statement/archive file extensions or magic signatures;
 - no raw `frappe.qb` and no unscoped Wallet `get_all` without an explicit owner filter or
@@ -41,7 +41,10 @@ judgment/context. A file can contain all three.
 - no direct `Wallet Settings` single-value reads outside the settings helper;
 - no legacy `/app/wallet` routes in frontend/E2E source;
 - one version and MIT license across Python and both package manifests;
-- relative Markdown links resolve (added after the archive move exposed three stale links).
+- relative Markdown links resolve (added after the archive move exposed three stale links);
+  after PR review it also resolves string-constant aliases, positional/list/JSON filters,
+  keyword `doctype=` and `frappe.db.get_all`, module-level calls, bare `/app` routes in
+  Python as well as frontend/E2E code, titled Markdown links, and mandatory MIT license fields.
 
 The checker runs in CI and as `yarn check:contracts`. `wallet/treeview.py` was annotated to
 satisfy the same contract it previously documented only in prose.

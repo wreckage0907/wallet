@@ -3,7 +3,14 @@
 import unittest
 from pathlib import Path
 
-from scripts.check_instruction_contracts import ROOT, check_markdown_links, check_python_source
+from scripts.check_instruction_contracts import (
+	ROOT,
+	_is_legacy_app_route,
+	_manifest_errors,
+	_markdown_link_target,
+	check_markdown_links,
+	check_python_source,
+)
 
 SOURCE = """
 import frappe
@@ -52,6 +59,51 @@ class TestInstructionContracts(unittest.TestCase):
 
 	def test_non_wallet_get_all_is_not_treated_as_financial_data(self):
 		self.assertEqual(self.errors('import frappe\nfrappe.get_all("User", filters={})\n'), [])
+
+	def test_positional_and_list_filters_with_owner_pass(self):
+		for source in (
+			'frappe.get_all("Wallet Account", {"owner": u})',
+			'frappe.get_all("Wallet Account", [["owner", "=", u]])',
+			'frappe.get_all("Wallet Account", ["owner", "=", u])',
+			"frappe.get_all('Wallet Account', '[{\"owner\": \"x@example.com\"}]')",
+		):
+			self.assertEqual(self.errors(source), [], source)
+
+	def test_keyword_doctype_and_db_get_all_are_checked(self):
+		for source in (
+			'frappe.get_all(doctype="Wallet Account", filters={})',
+			'frappe.db.get_all("Wallet Transaction", {})',
+			'frappe.get_all("Wallet Transaction", [["account", "=", a]])',
+		):
+			self.assertTrue(any("explicit owner filter" in e for e in self.errors(source)), source)
+
+	def test_module_level_calls_are_checked(self):
+		self.assertTrue(
+			any("explicit owner filter" in e for e in self.errors('frappe.get_all("Wallet Account", {})'))
+		)
+		self.assertTrue(any("raw frappe.qb" in e for e in self.errors('frappe.qb.from_("Wallet Account")')))
+
+	def test_settings_constant_alias_and_helper_exemption(self):
+		outer = 'SETTINGS_DOCTYPE = "Wallet Settings"\nfrappe.db.get_single_value(SETTINGS_DOCTYPE, "auto_categorize")'
+		self.assertTrue(any("get_setting" in e for e in self.errors(outer)))
+		helper_path = ROOT / "wallet/settings.py"
+		helper = 'SETTINGS_DOCTYPE = "Wallet Settings"\ndef get_setting(f):\n\treturn frappe.db.get_single_value(SETTINGS_DOCTYPE, f)'
+		self.assertEqual(check_python_source(helper_path, helper), [])
+
+	def test_legacy_app_route_detection(self):
+		for line in ("'/app/wallet'", '"/app"', "`/app/`", "'/app/wallet-account'"):
+			self.assertTrue(_is_legacy_app_route(line), line)
+		for line in ("'/desk/wallet'", "'/apple'", "'/api/method/x'"):
+			self.assertFalse(_is_legacy_app_route(line), line)
+
+	def test_markdown_link_targets_with_titles(self):
+		self.assertEqual(_markdown_link_target('docs/x.md "Title"'), "docs/x.md")
+		self.assertEqual(_markdown_link_target("<docs/x.md> 'Title'"), "docs/x.md")
+		self.assertEqual(_markdown_link_target("docs/x.md#anchor"), "docs/x.md#anchor")
+
+	def test_missing_license_is_flagged(self):
+		errors = _manifest_errors("frontend/package.json", {"version": "0.0.1"}, "0.0.1")
+		self.assertTrue(any("license" in e for e in errors))
 
 
 if __name__ == "__main__":
