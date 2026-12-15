@@ -11,9 +11,9 @@ test.describe('Desk workspace', () => {
 		await page.goto(DESK_WORKSPACE);
 		await page.waitForLoadState('networkidle');
 
-		// Asserted on the workspace's own shortcuts rather than on a page heading: v16
-		// serves the desk under /desk (with /app redirecting) and renders the workspace
-		// title as plain chrome, which is Frappe's to restyle and not ours to pin down.
+		// Asserted on the workspace's own shortcuts rather than on a page heading: the desk
+		// renders the workspace title as plain chrome, which is Frappe's to restyle and not
+		// ours to pin down.
 		// The shortcuts come from wallet/wallet/workspace/wallet/wallet.json, so they are.
 		await expect(
 			page.getByRole('link', { name: /^Wallet Account/ }).first(),
@@ -27,7 +27,7 @@ test.describe('Desk workspace', () => {
 	});
 
 	test('the account list shows this user\'s accounts only', async ({ page }) => {
-		await page.goto('/app/wallet-account');
+		await page.goto('/desk/wallet-account');
 		await page.waitForLoadState('networkidle');
 
 		await expect(page.getByText(SAVINGS).first()).toBeVisible();
@@ -37,7 +37,7 @@ test.describe('Desk workspace', () => {
 	test('the transaction list shows this user\'s transactions only', async ({
 		page,
 	}) => {
-		await page.goto('/app/wallet-transaction');
+		await page.goto('/desk/wallet-transaction');
 		await page.waitForLoadState('networkidle');
 
 		await expect(page.getByText('E2E Coffee Shop').first()).toBeVisible();

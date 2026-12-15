@@ -199,7 +199,7 @@ export default function AddTransaction() {
 					hint="A transaction has to be filed against an account. Accounts are set up in the full app."
 					action={
 						<a
-							href="/app/wallet-account/new"
+							href="/desk/wallet-account/new"
 							className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-blue-500 px-4 py-2.5 text-base font-medium text-white"
 						>
 							Add an account

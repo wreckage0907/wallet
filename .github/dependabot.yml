@@ -1,0 +1,72 @@
+version: 2
+
+# Weekly dependency maintenance. Every entry reuses a conventional-commit prefix because
+# the `Semantic Commits` job in linters.yml runs commitlint over the PR's commit titles -
+# Dependabot's default "Bump x from y to z" would fail it.
+updates:
+  # The Actions used by the workflows in .github/workflows/.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci"
+    labels:
+      - "dependencies"
+      - "github-actions"
+    groups:
+      # One PR for the whole Actions bump: these land together and are reverted together.
+      github-actions:
+        patterns:
+          - "*"
+
+  # Root package.json - the Playwright e2e suite and its types.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "build"
+      prefix-development: "build"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "javascript"
+    groups:
+      root-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # The PWA. Separate lockfile, so it needs its own entry.
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "build"
+      prefix-development: "build"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "javascript"
+      - "frontend"
+    groups:
+      # React, Vite and Tailwind move in lockstep here; grouping keeps the diff reviewable
+      # and avoids five simultaneous lockfile conflicts.
+      frontend-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"

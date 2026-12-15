@@ -1,3 +1,6 @@
+> **Archived.** This plan is a completed historical record: it has been implemented and
+> kept for reference only. Do not treat it as current design or open work.
+
 # Plan: move Wallet onto Frappe's built-in MCP server
 
 Status: implemented on `feat/builtin-mcp`. Supersedes the `frappe-mcp` plan this file used

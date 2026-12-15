@@ -14,7 +14,7 @@ export function appUrl(...segments: string[]): string {
 }
 
 /** The desk workspace, where creating and editing still lives. */
-export const DESK_WORKSPACE = '/app/wallet';
+export const DESK_WORKSPACE = '/desk/wallet';
 
 /** Matches a URL sitting on some account's detail screen — for `toHaveURL`. */
 export const ACCOUNT_DETAIL_URL_RE = new RegExp(`${APP_BASE}/accounts/.+`);
