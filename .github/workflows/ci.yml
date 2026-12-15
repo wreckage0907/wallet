@@ -50,6 +50,11 @@ jobs:
         with:
           python-version: "3.14"
 
+      - name: Check executable instruction contracts
+        run: |
+          python -m unittest scripts.tests.test_instruction_contracts
+          python scripts/check_instruction_contracts.py
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:

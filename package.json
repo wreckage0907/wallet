@@ -8,6 +8,7 @@
     "dev": "cd frontend && yarn dev",
     "build": "cd frontend && yarn build",
     "lint": "cd frontend && yarn lint",
+    "check:contracts": "python3 scripts/check_instruction_contracts.py && python3 -m unittest scripts.tests.test_instruction_contracts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",

@@ -26,7 +26,12 @@ from wallet.permissions import OWNED_DOCTYPES
 
 
 @frappe.whitelist()
-def get_children(doctype: str, parent: str = "", include_disabled: str | int | bool = False, **filters):
+def get_children(
+	doctype: str,
+	parent: str = "",
+	include_disabled: str | int | bool = False,
+	**filters: object,
+) -> list[dict]:
 	if doctype not in OWNED_DOCTYPES:
 		return treeview.get_children(doctype, parent, include_disabled, **filters)
 
