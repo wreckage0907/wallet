@@ -7,9 +7,12 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from wallet.permissions import validate_wallet_links
+
 
 class WalletCategorizationRule(Document):
 	def validate(self) -> None:
+		validate_wallet_links(self, self.account_filter, {self.category} if self.category else set())
 		self.validate_pattern()
 		self.validate_amount_range()
 

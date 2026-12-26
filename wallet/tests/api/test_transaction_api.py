@@ -10,15 +10,9 @@ direction and duplicate paths again by `tests/mcp/test_tools.py`, which since th
 landed calls the very same function. Re-asserting any of that here would add tests that
 can only ever fail as a block.
 
-What is left is what only exists at this door:
-
-* the two `frappe.has_permission` checks. They are the only thing standing between a
-  session and another holder's account, because the ids arrive over HTTP and neither
-  `doc.insert()` nor Frappe's link validation looks at who owns the row being linked.
-* the disabled-record refusals, for the same reason: every caller filters those out
-  before offering them, so only a stale form or a hand-made request gets this far.
-* the response contract the PWA's Add screen reads - the resulting balance, the resolved
-  category, and the duplicate that comes back as a value rather than an exception.
+The API rejects foreign and disabled links before duplicate detection. The document
+controllers independently enforce those constraints for generic writes. These tests
+also cover the response contract the PWA reads after a successful or duplicate entry.
 """
 
 from unittest.mock import patch
@@ -66,9 +60,7 @@ class TestCreateTransaction(IntegrationTestCase):
 	# --- isolation --------------------------------------------------------------------
 
 	def test_a_transaction_cannot_be_posted_onto_another_holders_account(self):
-		"""The reason the account is permission-checked by hand. `doc.insert()` asks only
-		whether Alice may create a transaction, and link validation asks only whether the
-		account exists - neither notices whose it is.
+		"""The API must check ownership before looking for duplicates.
 
 		Note this is not the same ground as the MCP suite's cross-holder write: that one
 		passes an account *name*, which dies in `resolve.account` long before any
