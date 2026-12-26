@@ -38,10 +38,10 @@ jobs:
       - name: Clone
         uses: actions/checkout@v4
 
-      - name: Find tests
+      - name: Check for API and DocType tests
         run: |
-          echo "Finding tests"
-          grep -rn "def test" wallet/tests > /dev/null
+          git grep -q 'def test_' -- 'wallet/tests/api/test_*.py'
+          git grep -q 'def test_' -- 'wallet/wallet/doctype/*/test_*.py'
 
       - name: Setup Python
         # Kept in step with `requires-python` in pyproject.toml: `bench get-app` runs
@@ -104,6 +104,8 @@ jobs:
           bench new-site --db-root-password root --admin-password admin test_site
           bench --site test_site install-app wallet
           bench build
+          # The PWA renderer tests skip locally when the built worker is missing.
+          test -s apps/wallet/wallet/public/frontend/wallet_sw.js
         env:
           CI: "Yes"
 

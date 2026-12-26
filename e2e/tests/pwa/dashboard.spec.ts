@@ -35,7 +35,8 @@ test.describe('Dashboard', () => {
 	});
 
 	test('the cashflow tiles cover the current month', async ({ page }) => {
-		const month = currentMonthLabel();
+		// The browser follows the site's time zone, which can be a month ahead of CI.
+		const month = await page.evaluate(currentMonthLabel);
 
 		await expect(page.getByText(`In · ${month}`)).toBeVisible();
 		await expect(page.getByText(`Out · ${month}`)).toBeVisible();
@@ -56,16 +57,16 @@ test.describe('Dashboard', () => {
 	test('shows nothing belonging to the other account holder', async ({
 		page,
 	}) => {
-		// The canary is the largest amount in the dataset: if it ever leaked it would move
-		// net worth too, so this assertion and the one above fail together.
+		// Recent activity loads independently of the overview and its heading.
+		await expect(page.getByText('E2E Coffee Shop')).toBeVisible();
 		await expect(page.getByText(OTHER_SECRET_LABEL)).toHaveCount(0);
 	});
 
 	test('"See all" goes to the accounts screen', async ({ page }) => {
-		await page
-			.getByRole('link', { name: 'See all' })
-			.first()
-			.click();
+		const accounts = page.locator('section').filter({
+			has: page.getByRole('heading', { name: 'Accounts', exact: true }),
+		});
+		await accounts.getByRole('link', { name: 'See all' }).click();
 
 		await expect(page).toHaveURL(new RegExp(`${appUrl('accounts')}$`));
 		await expect(page.getByRole('heading', { name: 'Accounts' })).toBeVisible();
