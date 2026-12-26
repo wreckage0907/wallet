@@ -45,8 +45,9 @@ class TestPermissionQueryConditions(IntegrationTestCase):
 		function's contract should not depend on that."""
 		condition = get_permission_query_conditions("o'brien@example.com", doctype="Wallet Account")
 
-		self.assertNotIn("o'brien@example.com'", condition.replace("\\'", ""))
-		self.assertIn("\\'", condition)
+		# SQLite doubles apostrophes while MariaDB uses a backslash.
+		escaped = "o''brien@example.com" if frappe.db.db_type == "sqlite" else r"o\'brien@example.com"
+		self.assertEqual(condition, f"`tabWallet Account`.`owner` = '{escaped}'")
 
 	def test_administrator_gets_no_condition(self):
 		"""The break-glass account for recovery and debugging, and the only exemption."""

@@ -18,9 +18,8 @@ lists, so the id is already in hand and there is nothing to resolve.
 !! Ids arriving over HTTP are attacker-controlled. `frappe.get_doc(...).insert()` checks
 that the *caller* may create a Wallet Transaction, and Frappe's link validation checks
 only that the linked row exists - neither checks it is *theirs*. So `account` and
-`category` are permission-checked explicitly below. Without that, a valid session could
-post a transaction onto another holder's account by guessing a hash docname, and read
-back that account's balance and currency in the response.
+`category` are permission-checked explicitly below. This also protects the duplicate lookup, which runs
+before the document controller validates the same links on insert.
 """
 
 import frappe
@@ -62,8 +61,7 @@ def create_transaction(
 	if flt(amount) <= 0:
 		frappe.throw(_("Amount must be a positive number. Use direction Out for money spent."))
 
-	# See the module docstring: this is the check that keeps one holder's money out of
-	# another's account, and `frappe.db.get_value` below would happily read across it.
+	# See the module docstring: protect the reads below before document validation runs.
 	if not frappe.has_permission("Wallet Account", "read", doc=account):
 		raise frappe.PermissionError
 

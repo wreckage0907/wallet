@@ -34,6 +34,7 @@ for Wallet Category, which is why `wallet/treeview.py` overrides it.
 """
 
 import frappe
+from frappe import _
 
 #: Doctypes holding personal financial data. `Wallet Bank` and `Wallet Statement Format`
 #: are intentionally absent: they are shared reference data with no personal content.
@@ -72,3 +73,25 @@ def has_permission(doc, ptype: str | None = None, user: str | None = None) -> bo
 		return True
 
 	return doc.owner == user
+
+
+def validate_wallet_links(doc, account: str | None, categories: set[str]) -> None:
+	"""Check personal links even for generic writes. Batch repeated statement categories."""
+	if doc.owner != frappe.session.user and frappe.session.user != "Administrator":
+		raise frappe.PermissionError
+
+	for doctype, names in (
+		("Wallet Account", {account} if account else set()),
+		("Wallet Category", categories),
+	):
+		if not names:
+			continue
+		rows = frappe.get_all(
+			doctype,
+			filters={"owner": doc.owner, "name": ["in", list(names)]},
+			fields=["name", "disabled"],
+		)
+		if {row.name for row in rows} != names:
+			raise frappe.PermissionError
+		if any(row.disabled for row in rows):
+			frappe.throw(_("Choose an active account and active categories."))

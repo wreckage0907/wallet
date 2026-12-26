@@ -21,6 +21,7 @@ from frappe.utils import flt, getdate
 
 from wallet.api.balance import refresh_cached_balance
 from wallet.categorization import categorize, get_rules
+from wallet.permissions import validate_wallet_links
 from wallet.settings import get_setting
 from wallet.statement import detect
 from wallet.statement.parse import detect_dayfirst, parse_amount, parse_date
@@ -29,6 +30,9 @@ from wallet.utils.dedup import build_dedup_hash, content_key
 
 
 class WalletStatementImport(Document):
+	def validate(self) -> None:
+		validate_wallet_links(self, self.account, {row.category for row in self.rows if row.category})
+
 	# ------------------------------------------------------------------ file access
 	def get_file_content(self) -> bytes:
 		if not self.statement_file:

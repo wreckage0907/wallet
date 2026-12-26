@@ -6,6 +6,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
 
+from wallet.permissions import validate_wallet_links
 from wallet.settings import get_setting
 from wallet.utils.dedup import build_dedup_hash
 
@@ -14,8 +15,9 @@ class WalletTransaction(Document):
 	def validate(self) -> None:
 		self.validate_amount()
 		self.set_signed_amount()
-		self.validate_against_opening_date()
 		self.apply_categorization()
+		validate_wallet_links(self, self.account, {self.category} if self.category else set())
+		self.validate_against_opening_date()
 		self.set_dedup_hash()
 
 	def validate_amount(self) -> None:
