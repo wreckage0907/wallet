@@ -155,7 +155,7 @@ jobs:
           sed -i 's/^schedule:/# schedule:/g' Procfile
           bench start &> bench_start.log &
           echo "Waiting for Frappe server to start..."
-          timeout 60 bash -c 'until curl -s http://wallet.test:8000 > /dev/null; do sleep 2; done'
+          timeout 60 bash -c 'until curl -fsS http://wallet.test:8000/login > /dev/null; do sleep 2; done'
           echo "Frappe server is ready!"
 
       - name: Verify the PWA is served

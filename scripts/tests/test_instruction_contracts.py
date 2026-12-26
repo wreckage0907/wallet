@@ -2,6 +2,8 @@
 
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from scripts.check_instruction_contracts import (
 	ROOT,
@@ -10,6 +12,7 @@ from scripts.check_instruction_contracts import (
 	_markdown_link_target,
 	check_markdown_links,
 	check_python_source,
+	check_tracked_files,
 )
 
 SOURCE = """
@@ -56,6 +59,18 @@ class TestInstructionContracts(unittest.TestCase):
 
 	def test_repository_markdown_links_resolve(self):
 		self.assertEqual(check_markdown_links(), [])
+
+	def test_statement_checks_cover_renamed_files_and_mixed_case_extensions(self):
+		with TemporaryDirectory() as directory:
+			root = Path(directory)
+			(root / "renamed.bin").write_bytes(b"%PDF-1.7")
+			(root / "notes.md").write_text("Safe documentation")
+			with (
+				patch("scripts.check_instruction_contracts.ROOT", root),
+				patch("subprocess.check_output", return_value=b"bank.XLSX\0renamed.bin\0notes.md\0"),
+			):
+				errors = check_tracked_files()
+			self.assertEqual([error.split(":")[0] for error in errors], ["bank.XLSX", "renamed.bin"])
 
 	def test_non_wallet_get_all_is_not_treated_as_financial_data(self):
 		self.assertEqual(self.errors('import frappe\nfrappe.get_all("User", filters={})\n'), [])

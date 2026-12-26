@@ -9,6 +9,7 @@
     "dev": "vite",
     "build": "vite build --base=/assets/wallet/frontend/ && yarn copy-html-entry",
     "lint": "oxlint",
+    "test": "TZ=Asia/Kolkata node --test",
     "preview": "vite preview",
     "copy-html-entry": "cp ../wallet/public/frontend/index.html ../wallet/www/wallet.html"
   },

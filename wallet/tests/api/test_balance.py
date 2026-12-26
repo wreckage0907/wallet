@@ -256,6 +256,21 @@ class TestGetCashflow(IntegrationTestCase):
 		self.assertEqual(result["money_out"], 4450)
 		self.assertEqual(result["net"], 80550)
 
+	def test_card_payment_moves_balances_without_changing_net_worth_or_cashflow(self):
+		"""The only entries on April 8 are the two legs of the same card payment."""
+		with set_user(self.alice):
+			before = get_overview(as_on="2026-04-07")
+			after = get_overview(as_on="2026-04-08")
+			flow = get_cashflow(from_date="2026-04-08", to_date="2026-04-08")
+
+		old = {a["name"]: a["balance"] for a in before["accounts"]}
+		new = {a["name"]: a["balance"] for a in after["accounts"]}
+		self.assertEqual(new[self.savings] - old[self.savings], -10000)
+		self.assertEqual(new[self.card] - old[self.card], 10000)
+		self.assertEqual(after["net_worth"], before["net_worth"])
+		self.assertEqual(flow["money_in"], 0)
+		self.assertEqual(flow["money_out"], 0)
+
 	def test_a_row_flagged_as_a_transfer_is_excluded(self):
 		"""Moving money between your own accounts is not income and not spending; counting
 		it would show a month where you earned and spent ten thousand rupees you never
