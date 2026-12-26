@@ -1,4 +1,4 @@
-exclude: 'node_modules|.git'
+exclude: '(^|/)(node_modules|\.git)/'
 default_stages: [pre-commit]
 fail_fast: false
 
@@ -10,21 +10,24 @@ repos:
       - id: trailing-whitespace
         files: "wallet.*"
         exclude: ".*json$|.*txt$|.*csv|.*md|.*svg"
+      - id: check-case-conflict
       - id: check-merge-conflict
+        args: [--assume-in-merge]
       - id: check-ast
       - id: check-json
       - id: check-toml
       - id: check-yaml
       - id: debug-statements
+      - id: detect-private-key
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.14.10
     hooks:
-      - id: ruff
+      - id: ruff-check
         name: "Run ruff import sorter"
         args: ["--select=I", "--fix"]
 
-      - id: ruff
+      - id: ruff-check
         name: "Run ruff linter"
 
       - id: ruff-format
