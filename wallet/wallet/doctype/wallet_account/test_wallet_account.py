@@ -3,7 +3,7 @@
 
 """Tests for the Wallet Account controller.
 
-Two of the three rules here exist because the doctype is `autoname: hash`. That is what
+Two of the rules here exist because the doctype is `autoname: hash`. That is what
 lets two holders each keep an account called "HDFC Savings", and it is also what makes
 "unique" a per-owner question the database cannot answer on its own.
 """
@@ -120,6 +120,47 @@ class TestWalletAccount(IntegrationTestCase):
 			account = make_account("Acct Nomask", masked_account_number=None)
 
 		self.assertTrue(frappe.db.exists("Wallet Account", account))
+
+	# --- ledger history ---------------------------------------------------------------
+
+	def test_opening_date_cannot_move_past_the_earliest_transaction(self):
+		with set_user(self.alice):
+			account = make_account("Acct History")
+			make_transaction(account, "2026-04-10", "Out", 25, "Later purchase")
+			make_transaction(account, "2026-04-01", "In", 50, "First deposit")
+			doc = frappe.get_doc("Wallet Account", account)
+			doc.opening_date = "2026-04-01"
+			doc.save()
+
+			doc.opening_date = "2026-04-02"
+			with self.assertRaisesRegex(frappe.ValidationError, "opening date"):
+				doc.save()
+
+			self.assertEqual(str(doc.reload().opening_date), "2026-04-01")
+
+	def test_currency_cannot_change_after_a_transaction(self):
+		with set_user(self.alice):
+			account = make_account("Acct Currency")
+			make_transaction(account, "2026-04-01", "In", 50, "Deposit")
+			doc = frappe.get_doc("Wallet Account", account)
+			doc.currency = "USD"
+			with self.assertRaisesRegex(frappe.ValidationError, "currency"):
+				doc.save()
+
+			self.assertEqual(doc.reload().currency, "INR")
+
+	def test_empty_account_can_change_opening_date_and_currency(self):
+		with set_user(self.alice):
+			make_transaction(self.savings, "2026-04-01", "In", 50, "Other account")
+			account = make_account("Acct Empty")
+			doc = frappe.get_doc("Wallet Account", account)
+			doc.opening_date = "2026-04-02"
+			doc.currency = "USD"
+			doc.save()
+			doc.reload()
+
+			self.assertEqual(str(doc.opening_date), "2026-04-02")
+			self.assertEqual(doc.currency, "USD")
 
 	# --- cached balance ---------------------------------------------------------------
 
