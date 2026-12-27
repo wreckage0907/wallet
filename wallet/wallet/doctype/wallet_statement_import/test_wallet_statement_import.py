@@ -63,15 +63,7 @@ class StatementImportTestCase(IntegrationTestCase):
 		super().tearDownClass()
 
 	def tearDown(self):
-		"""Clear everything a test created, keeping the account.
-
-		`IntegrationTestCase` rolls each test back, which would normally be enough - but
-		`commit_rows` commits as part of finishing an import, deliberately, so its rows
-		outlive the rollback and would be waiting for the next test as pre-existing
-		history. Deduplication is exactly what that history changes, so the contamination
-		would not merely be untidy: a test asserting two rows stage as New would see them
-		as Duplicate, for a reason nothing in the test mentions.
-		"""
+		# Some tests commit fixtures explicitly. Leftover history changes deduplication.
 		self.purge_imports()
 		frappe.db.delete("Wallet Categorization Rule", {"owner": self.email})
 		frappe.db.delete("Wallet Category", {"owner": self.email})

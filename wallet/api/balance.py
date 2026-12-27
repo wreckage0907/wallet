@@ -243,7 +243,6 @@ def rebuild_balances() -> dict:
 	for account in accounts:
 		refresh_cached_balance(account)
 
-	frappe.db.commit()
 	return {"rebuilt": len(accounts)}
 
 
@@ -252,5 +251,3 @@ def rebuild_all_balances() -> None:
 	rely on the permission-filtered helpers above."""
 	for account in frappe.get_all("Wallet Account", pluck="name"):
 		refresh_cached_balance(account)
-
-	frappe.db.commit()

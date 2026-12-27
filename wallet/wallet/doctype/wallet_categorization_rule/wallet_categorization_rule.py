@@ -23,7 +23,7 @@ class WalletCategorizationRule(Document):
 		try:
 			re.compile(self.pattern)
 		except re.error as e:
-			frappe.throw(_("Invalid regular expression: {0}").format(e))
+			frappe.throw(_("Invalid regular expression: {0}").format(str(e)))
 
 	def validate_amount_range(self) -> None:
 		if self.amount_min and self.amount_max and self.amount_min > self.amount_max:

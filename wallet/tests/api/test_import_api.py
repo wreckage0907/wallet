@@ -138,8 +138,7 @@ class ImportApiTestCase(IntegrationTestCase):
 		frappe.db.delete("Wallet Statement Format", {"format_name": ["like", "Api %"]})
 
 	def tearDown(self):
-		"""`commit_import` commits, deliberately, so its rows would outlive the framework's
-		per-test rollback and change what the next test's deduplication sees."""
+		# Some format fixtures commit explicitly. Clear their data between deduplication tests.
 		for doctype in ("Wallet Statement Import Row", "Wallet Statement Import", "Wallet Transaction"):
 			frappe.db.delete(doctype, {"owner": self.email})
 		frappe.db.delete("Wallet Statement Format", {"format_name": ["like", "Api %"]})
@@ -380,6 +379,18 @@ class TestCommitImport(ImportApiTestCase):
 
 		self.assertEqual(result["imported"], len(STATEMENT_ROWS))
 		self.assertEqual(result["variance"], 0)
+
+	def test_import_and_transactions_roll_back_together(self):
+		name = self.new_import()
+		with set_user(self.user):
+			import_api.parse_statement(name)
+			frappe.db.savepoint("before_import")
+			import_api.commit_import(name)
+			self.assertTrue(frappe.db.exists("Wallet Transaction", {"statement_import": name}))
+			frappe.db.rollback(save_point="before_import")
+
+		self.assertFalse(frappe.db.exists("Wallet Transaction", {"statement_import": name}))
+		self.assertEqual(frappe.db.get_value("Wallet Statement Import", name, "status"), "Preview Ready")
 
 	def test_committing_before_parsing_is_refused(self):
 		"""There is nothing staged, and the message says which step was skipped rather

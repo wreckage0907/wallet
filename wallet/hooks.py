@@ -5,15 +5,6 @@ app_description = "Personal Finance Management"
 app_email = "girish.raghav2004@gmail.com"
 app_license = "mit"
 
-# Overriding Methods
-# ------------------------------
-#
-# The framework's tree method runs a raw query with no permission check, which listed
-# every user's Wallet Category names (audit finding 1). See wallet/treeview.py.
-override_whitelisted_methods = {
-	"frappe.desk.treeview.get_children": "wallet.treeview.get_children",
-}
-
 # Automatically update python controller files with type annotations for this app.
 export_python_type_annotations = True
 

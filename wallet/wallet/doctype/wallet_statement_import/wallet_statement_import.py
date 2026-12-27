@@ -457,7 +457,6 @@ class WalletStatementImport(Document):
 
 		self.reconcile()
 		self.save(ignore_permissions=True)
-		frappe.db.commit()
 
 		return {
 			"imported": imported,

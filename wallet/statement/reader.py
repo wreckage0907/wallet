@@ -47,7 +47,7 @@ def _read_xlsx(content: bytes, sheet_name: str | None = None) -> tuple[list[list
 	try:
 		workbook = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
 	except Exception as e:
-		frappe.throw(_("Could not read this file as an Excel workbook: {0}").format(e))
+		frappe.throw(_("Could not read this file as an Excel workbook: {0}").format(str(e)))
 
 	try:
 		sheet = workbook[sheet_name] if sheet_name else workbook[workbook.sheetnames[0]]
