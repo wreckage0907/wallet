@@ -140,16 +140,42 @@ def get_overview(as_on: str | None = None) -> dict:
 		"net_worth": base["net_worth"],
 		"by_currency": sorted(by_currency.values(), key=lambda b: b["currency"] != base_currency),
 		# The headline figures cover `currency` only; the UI must say so when this is set.
-		"has_other_currencies": len(by_currency) > 1,
+		"has_other_currencies": any(currency != base_currency for currency in by_currency),
 	}
 
 
 @frappe.whitelist()
 def get_cashflow(from_date: str, to_date: str, account: str | None = None) -> dict:
-	"""Money in and money out over a period, excluding transfers between own accounts."""
-	filters = {"posting_date": ["between", [from_date, to_date]]}
+	"""Exclude transfers and disabled accounts. Report in the default currency unless
+	a single account is selected, in which case use that account's own currency.
+	"""
+	currency = get_setting("default_currency") or "INR"
+	account_filters = {"disabled": 0}
 	if account:
-		filters["account"] = account
+		account_filters["name"] = account
+	else:
+		account_filters["currency"] = currency
+
+	accounts = frappe.get_list(
+		"Wallet Account",
+		filters=account_filters,
+		fields=["name", "currency"],
+		limit_page_length=0,
+	)
+	if not accounts:
+		return {
+			"from_date": from_date,
+			"to_date": to_date,
+			"currency": currency,
+			"money_in": 0.0,
+			"money_out": 0.0,
+			"net": 0.0,
+		}
+
+	filters = {
+		"posting_date": ["between", [from_date, to_date]],
+		"account": ["in", [row.name for row in accounts]],
+	}
 
 	transfer_categories = frappe.get_list(
 		"Wallet Category", filters={"category_type": "Transfer"}, pluck="name", limit_page_length=0
@@ -174,6 +200,7 @@ def get_cashflow(from_date: str, to_date: str, account: str | None = None) -> di
 	return {
 		"from_date": from_date,
 		"to_date": to_date,
+		"currency": accounts[0].currency or currency,
 		"money_in": money_in,
 		"money_out": money_out,
 		"net": money_in - money_out,

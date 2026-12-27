@@ -12,7 +12,7 @@ export default function TransactionRow({ txn, showAccount = false }) {
 					<p className="mt-0.5 truncate text-xs text-ink-gray-5">{meta.join(" · ")}</p>
 				)}
 			</div>
-			<AmountText value={txn.amount} direction={txn.direction} className="text-sm" />
+			<AmountText value={txn.amount} direction={txn.direction} currency={txn.currency} className="text-sm" />
 		</div>
 	);
 }

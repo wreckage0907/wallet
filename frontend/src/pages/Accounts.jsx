@@ -30,8 +30,10 @@ export default function Accounts() {
 						))}
 					</div>
 					<div className="flex items-center justify-between px-1 pt-3 text-sm text-ink-gray-5">
-						<span>Combined</span>
-						<span className="tnum font-semibold text-ink-gray-9">{money(overview?.net_worth)}</span>
+						<span>Combined{overview.has_other_currencies && ` (${overview.currency} only)`}</span>
+						<span className="tnum font-semibold text-ink-gray-9">
+							{money(overview.net_worth, { currency: overview.currency })}
+						</span>
 					</div>
 				</>
 			)}

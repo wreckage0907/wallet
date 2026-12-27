@@ -15,7 +15,7 @@ export default function Dashboard() {
 	const { data: flow } = useCashflow(month.from, month.to);
 
 	const { data: recent } = useFrappeGetDocList("Wallet Transaction", {
-		fields: ["name", "posting_date", "description", "counterparty", "amount", "direction", "category"],
+		fields: ["name", "posting_date", "description", "counterparty", "amount", "currency", "direction", "category"],
 		orderBy: { field: "posting_date", order: "desc" },
 		limit: 8,
 	});
@@ -26,35 +26,40 @@ export default function Dashboard() {
 	if (isLoading) return <Spinner />;
 	if (error) return <div className="p-4"><ErrorNote error={error} /></div>;
 
-	const accounts = overview?.accounts || [];
+	const { accounts, currency } = overview;
+	const cashOptions = { currency: cash?.currency ?? currency, compact: true };
 
 	return (
 		<Screen title="Wallet">
 			<Card className="!p-5">
 				<p className="text-xs font-medium uppercase tracking-wide text-ink-gray-5">Net worth</p>
-				<p className="tnum mt-1 text-3xl font-semibold text-ink-gray-9">{money(overview?.net_worth)}</p>
+				<p className="tnum mt-1 text-3xl font-semibold text-ink-gray-9">
+					{money(overview.net_worth, { currency })}
+				</p>
 				<div className="mt-4 flex gap-4 text-xs text-ink-gray-5">
 					<span>
 						Assets{" "}
-						<span className="tnum font-semibold text-ink-gray-9">{money(overview?.assets, { compact: true })}</span>
+						<span className="tnum font-semibold text-ink-gray-9">
+							{money(overview.assets, { currency, compact: true })}
+						</span>
 					</span>
-					{overview?.liabilities > 0 && (
+					{overview.liabilities > 0 && (
 						<span>
 							Owed{" "}
 							<span className="tnum font-semibold text-ink-gray-9">
-								{money(overview.liabilities, { compact: true })}
+								{money(overview.liabilities, { currency, compact: true })}
 							</span>
 						</span>
 					)}
 				</div>
-				{overview?.has_other_currencies && (
+				{overview.has_other_currencies && (
 					// Balances in other currencies are deliberately not folded in: converting
 					// them would need a rate we do not have, and adding them raw would produce
 					// a number that is wrong in every currency.
 					<p className="mt-3 text-xs text-ink-gray-5">
-						{overview.currency} accounts only.{" "}
+						{currency} accounts only.{" "}
 						{overview.by_currency
-							.filter((b) => b.currency !== overview.currency)
+							.filter((b) => b.currency !== currency)
 							.map((b) => `${b.currency} ${b.net_worth.toLocaleString("en-IN")}`)
 							.join(", ")}{" "}
 						held separately.
@@ -68,7 +73,7 @@ export default function Dashboard() {
 						<ArrowDownLeft size={14} className="text-ink-green-3" /> In · {month.label}
 					</span>
 					<p className="tnum mt-1 text-lg font-semibold text-ink-gray-9">
-						{money(cash?.money_in, { compact: true })}
+						{cash ? money(cash.money_in, cashOptions) : "—"}
 					</p>
 				</Card>
 				<Card>
@@ -76,7 +81,7 @@ export default function Dashboard() {
 						<ArrowUpRight size={14} className="text-ink-red-4" /> Out · {month.label}
 					</span>
 					<p className="tnum mt-1 text-lg font-semibold text-ink-gray-9">
-						{money(cash?.money_out, { compact: true })}
+						{cash ? money(cash.money_out, cashOptions) : "—"}
 					</p>
 				</Card>
 			</div>
