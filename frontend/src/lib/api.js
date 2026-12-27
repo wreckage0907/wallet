@@ -8,6 +8,7 @@ import { useFrappeGetCall, useFrappeGetDocList, useFrappePostCall } from "frappe
 
 export const M = {
 	overview: "wallet.api.balance.get_overview",
+	accountBalance: "wallet.api.balance.get_account_balance",
 	cashflow: "wallet.api.balance.get_cashflow",
 	rebuild: "wallet.api.balance.rebuild_balances",
 	ensureSetup: "wallet.api.setup.ensure_setup",
@@ -19,6 +20,12 @@ export const M = {
 
 export function useOverview(asOn) {
 	return useFrappeGetCall(M.overview, asOn ? { as_on: asOn } : undefined, undefined, {
+		revalidateOnFocus: true,
+	});
+}
+
+export function useAccountBalance(account) {
+	return useFrappeGetCall(M.accountBalance, { account }, undefined, {
 		revalidateOnFocus: true,
 	});
 }

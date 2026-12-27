@@ -35,6 +35,7 @@ export default function Transactions() {
 			"description",
 			"counterparty",
 			"amount",
+			"currency",
 			"direction",
 			"account",
 			"category",
@@ -110,15 +111,20 @@ export default function Transactions() {
 			) : (
 				<>
 					{groups.map(([date, rows]) => {
-						const dayTotal = rows.reduce(
-							(sum, t) => sum + (t.direction === "In" ? 1 : -1) * Number(t.amount || 0),
-							0
-						);
+						const totals = new Map();
+						for (const txn of rows) {
+							const amount = Number(txn.amount) * (txn.direction === "In" ? 1 : -1);
+							totals.set(txn.currency, (totals.get(txn.currency) ?? 0) + amount);
+						}
 						return (
 							<section key={date}>
 								<div className="flex items-baseline justify-between px-1 pt-2 pb-1">
 									<h2 className="text-xs font-semibold text-ink-gray-5">{relativeDay(date)}</h2>
-									<span className="tnum text-xs text-ink-gray-5">{money(dayTotal, { compact: true })}</span>
+									<div className="tnum flex flex-wrap justify-end gap-x-3 text-xs text-ink-gray-5">
+										{Array.from(totals, ([currency, total]) => (
+											<span key={currency}>{money(total, { currency, compact: true })}</span>
+										))}
+									</div>
 								</div>
 								<Card className="!py-1">
 									{rows.map((txn, i) => (

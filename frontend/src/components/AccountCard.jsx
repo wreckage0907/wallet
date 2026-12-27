@@ -15,7 +15,7 @@ const ICONS = {
 
 export default function AccountCard({ account }) {
 	const Icon = ICONS[account.account_type] || Landmark;
-	const balance = Number(account.balance ?? account.cached_balance ?? 0);
+	const balance = Number(account.balance);
 
 	// A liability is held as a negative balance, which is what makes net worth a plain
 	// sum. Users think of a card as "I owe 5,200", not "minus 5,200", so flip the label.
@@ -37,7 +37,7 @@ export default function AccountCard({ account }) {
 				<p className="truncate text-xs text-ink-gray-5">{isDebt ? "Outstanding" : account.account_type}</p>
 			</div>
 			<span className="tnum text-sm font-semibold text-ink-gray-9">
-				{money(isDebt ? Math.abs(balance) : balance)}
+				{money(isDebt ? Math.abs(balance) : balance, { currency: account.currency })}
 			</span>
 		</Link>
 	);

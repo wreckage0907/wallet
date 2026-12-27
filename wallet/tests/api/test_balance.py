@@ -220,6 +220,11 @@ class TestGetCashflow(IntegrationTestCase):
 			cls.savings = make_account("CF Savings")
 			cls.card = make_account("CF Card", account_type="Credit Card")
 			cls.transfer_category = make_category("CF Moved", category_type="Transfer")
+			cls.dollars = make_account("CF Dollars", currency="USD")
+			cls.closed = make_account("CF Closed")
+			make_transaction(cls.dollars, "2026-04-03", "In", 200, "Dollar deposit")
+			make_transaction(cls.closed, "2026-04-03", "Out", 300, "Before closing")
+			frappe.db.set_value("Wallet Account", cls.closed, "disabled", 1)
 
 			make_transaction(cls.savings, "2026-04-05", "In", 85000, "CF salary")
 			make_transaction(cls.savings, "2026-04-06", "Out", 250, "CF coffee")
@@ -248,6 +253,37 @@ class TestGetCashflow(IntegrationTestCase):
 	def cashflow(self, **kwargs):
 		with set_user(self.alice):
 			return get_cashflow(from_date="2026-04-01", to_date="2026-04-30", **kwargs)
+
+	def test_cashflow_and_overview_keep_active_currencies_separate(self):
+		with set_user(self.alice):
+			overview = get_overview(as_on="2026-04-03")
+
+		self.assertNotIn(self.closed, [row.name for row in overview["accounts"]])
+		self.assertEqual(
+			{b["currency"]: b["net_worth"] for b in overview["by_currency"]}, {"INR": -777, "USD": 200}
+		)
+		flow = self.cashflow()
+		self.assertEqual((flow["currency"], flow["money_in"], flow["money_out"]), ("INR", 85000, 4450))
+		dollar_flow = self.cashflow(account=self.dollars)
+		self.assertEqual((dollar_flow["currency"], dollar_flow["net"]), ("USD", 200))
+		self.assertEqual(self.cashflow(account=self.closed)["net"], 0)
+		self.assertEqual(self.cashflow(account=self.bob_account)["net"], 0)
+
+	def test_only_foreign_accounts_have_separate_net_worth_and_zero_default_cashflow(self):
+		with set_user(self.bob):
+			frappe.db.set_value("Wallet Account", self.bob_account, "disabled", 1)
+			try:
+				dollars = make_account("CF Only Dollars", currency="USD")
+				make_transaction(dollars, "2026-04-03", "In", 200, "Dollar deposit")
+				overview = get_overview(as_on="2026-04-30")
+				flow = get_cashflow("2026-04-01", "2026-04-30")
+			finally:
+				frappe.db.set_value("Wallet Account", self.bob_account, "disabled", 0)
+
+		self.assertTrue(overview["has_other_currencies"])
+		self.assertEqual(overview["net_worth"], 0)
+		self.assertEqual(overview["by_currency"][0]["net_worth"], 200)
+		self.assertEqual(flow["net"], 0)
 
 	def test_money_in_and_out_are_summed_over_the_window(self):
 		result = self.cashflow()
