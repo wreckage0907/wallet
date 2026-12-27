@@ -41,7 +41,10 @@ def get_account_balance(account: str, as_on: str | None = None) -> dict:
 		raise frappe.PermissionError
 
 	opening = frappe.db.get_value(
-		"Wallet Account", account, ["opening_balance", "currency", "is_liability"], as_dict=True
+		"Wallet Account",
+		account,
+		["account_name", "opening_balance", "currency", "is_liability", "disabled"],
+		as_dict=True,
 	)
 	if not opening:
 		frappe.throw(frappe._("Account {0} not found.").format(account))
@@ -55,6 +58,8 @@ def get_account_balance(account: str, as_on: str | None = None) -> dict:
 
 	return {
 		"account": account,
+		"account_name": opening.account_name,
+		"disabled": bool(opening.disabled),
 		"as_on": as_on,
 		"opening_balance": flt(opening.opening_balance),
 		"movement": movement,

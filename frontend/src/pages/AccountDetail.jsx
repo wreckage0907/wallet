@@ -5,14 +5,14 @@ import { useFrappeGetDocList } from "frappe-react-sdk";
 import TransactionRow from "../components/TransactionRow.jsx";
 import { Card, EmptyState, ErrorNote, Spinner } from "../components/ui.jsx";
 import { money, monthRange, relativeDay } from "../lib/format.js";
-import { useCashflow, useCategoryNames, useOverview } from "../lib/api.js";
+import { useAccountBalance, useCashflow, useCategoryNames } from "../lib/api.js";
 
 export default function AccountDetail() {
 	const { name } = useParams();
 	const month = monthRange(0);
 	const categoryNames = useCategoryNames();
 
-	const { data, error, isLoading } = useOverview();
+	const { data, error, isLoading } = useAccountBalance(name);
 	const { data: flow } = useCashflow(month.from, month.to, name);
 	const { data: txns } = useFrappeGetDocList("Wallet Transaction", {
 		fields: ["name", "posting_date", "description", "counterparty", "amount", "currency", "direction", "category"],
@@ -24,11 +24,8 @@ export default function AccountDetail() {
 	if (isLoading) return <Spinner />;
 	if (error) return <div className="p-4"><ErrorNote error={error} /></div>;
 
-	const account = data?.message.accounts.find((row) => row.name === name);
-	if (!account) {
-		return <EmptyState title="Account unavailable" action={<Link to="/accounts">Back to accounts</Link>} />;
-	}
-
+	// Unlike the active account list, a saved link can point to a closed account.
+	const account = data.message;
 	const { balance, currency } = account;
 	const isDebt = account.is_liability && balance < 0;
 	const cash = flow?.message;
@@ -54,20 +51,24 @@ export default function AccountDetail() {
 					<p className="tnum mt-1 text-3xl font-semibold text-ink-gray-9">
 						{money(isDebt ? Math.abs(balance) : balance, { currency })}
 					</p>
-					<div className="mt-4 flex gap-4 text-xs text-ink-gray-5">
-						<span>
-							In {month.label}{" "}
-							<span className="tnum font-semibold text-ink-green-3">
-								{cash ? money(cash.money_in, { compact: true, currency }) : "—"}
+					{account.disabled ? (
+						<p className="mt-4 text-xs text-ink-gray-5">Closed account</p>
+					) : (
+						<div className="mt-4 flex gap-4 text-xs text-ink-gray-5">
+							<span>
+								In {month.label}{" "}
+								<span className="tnum font-semibold text-ink-green-3">
+									{cash ? money(cash.money_in, { compact: true, currency }) : "—"}
+								</span>
 							</span>
-						</span>
-						<span>
-							Out{" "}
-							<span className="tnum font-semibold text-ink-red-4">
-								{cash ? money(cash.money_out, { compact: true, currency }) : "—"}
+							<span>
+								Out{" "}
+								<span className="tnum font-semibold text-ink-red-4">
+									{cash ? money(cash.money_out, { compact: true, currency }) : "—"}
+								</span>
 							</span>
-						</span>
-					</div>
+						</div>
+					)}
 				</Card>
 
 				{txns?.length ? (

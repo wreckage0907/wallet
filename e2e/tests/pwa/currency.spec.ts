@@ -45,6 +45,16 @@ test('USD stays separate on the dashboard, account detail and mixed-currency act
 		await page.getByRole('button', { name: 'Received' }).click();
 		await expect(day.getByText(money(MONTH_IN, { compact: true }), { exact: true })).toBeVisible();
 		await expect(day.getByText('$23', { exact: true })).toBeVisible();
+
+		// Closed accounts leave the dashboard, but a saved link still opens their history.
+		await callPost(request, 'frappe.client.set_value', {
+			doctype: 'Wallet Account', name: account.name, fieldname: 'disabled', value: 1,
+		});
+		await page.goto(appUrl('accounts', account.name));
+		await expect(page.getByRole('heading', { name: 'E2E Dollars' })).toBeVisible();
+		await expect(page.getByText('$123.00', { exact: true })).toBeVisible();
+		await expect(page.getByText('+$23.00', { exact: true })).toBeVisible();
+		await expect(page.getByText('Closed account', { exact: true })).toBeVisible();
 	} finally {
 		if (transaction) await deleteDoc(request, 'Wallet Transaction', transaction);
 		await deleteDoc(request, 'Wallet Account', account.name);
