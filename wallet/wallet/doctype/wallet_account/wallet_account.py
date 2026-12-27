@@ -14,6 +14,26 @@ class WalletAccount(Document):
 		self.is_liability = int(self.account_type in LIABILITY_TYPES)
 		self.validate_unique_name()
 		self.validate_masked_number()
+		self.validate_ledger_history()
+
+	def validate_ledger_history(self) -> None:
+		if self.is_new():
+			return
+
+		if self.has_value_changed("currency") and frappe.db.exists(
+			"Wallet Transaction", {"account": self.name}
+		):
+			frappe.throw(_("You cannot change the currency of an account with transactions."))
+
+		if (
+			self.opening_date
+			and self.has_value_changed("opening_date")
+			and frappe.db.exists(
+				"Wallet Transaction",
+				{"account": self.name, "posting_date": ["<", frappe.utils.getdate(self.opening_date)]},
+			)
+		):
+			frappe.throw(_("The opening date cannot be later than the account's first transaction."))
 
 	def validate_unique_name(self) -> None:
 		"""Account names are unique per user - autoname is `hash` so two people can each
