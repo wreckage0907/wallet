@@ -5,7 +5,7 @@
 
 The controller is the whole pipeline in one document: file in, layout resolved, rows
 staged, categorized, fingerprinted, and only then committed. Nothing reaches Wallet
-Transaction until `commit_rows`, and each row commits inside its own savepoint - so the
+Transaction until `commit_rows`, and each row runs inside its own savepoint - so the
 properties worth pinning are the ones that make a preview trustworthy and a bad row
 survivable.
 
@@ -457,7 +457,7 @@ class TestCommit(StatementImportTestCase):
 		self.assertEqual(doc.imported_rows, len(STATEMENT_ROWS))
 
 	def test_one_bad_row_does_not_abort_the_batch(self):
-		"""Every row commits inside its own savepoint. A transaction dated before the
+		"""Every row runs inside its own savepoint. A transaction dated before the
 		account opened is rejected by the controller, and the rest still land."""
 		grid = statement_grid(
 			rows=[

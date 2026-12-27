@@ -232,7 +232,7 @@ def rebuild_balances() -> dict:
 	"""Recompute every cached balance for the session user.
 
 	The explicit repair path for `cached_balance` staleness - exposed as a button on the
-	account form and run nightly by the scheduler.
+	account form. The nightly scheduler calls `rebuild_all_balances` for all users.
 	"""
 	# db.set_value below skips document events, so the MCP gate has to be asked directly.
 	from wallet.mcp import gate
