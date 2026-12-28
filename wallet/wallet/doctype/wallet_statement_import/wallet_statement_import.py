@@ -8,7 +8,7 @@ the preview is that you can *edit* it - fix a category, skip a row - before anyt
 committed. Core Data Import re-parses its file on every preview render precisely because
 it has nowhere to keep per-row state.
 
-Nothing is written to Wallet Transaction until `commit_rows`, and each row commits inside
+Nothing is written to Wallet Transaction until `commit_rows`, and each row runs inside
 its own savepoint, so one bad row can never abort the batch.
 """
 
@@ -457,7 +457,6 @@ class WalletStatementImport(Document):
 
 		self.reconcile()
 		self.save(ignore_permissions=True)
-		frappe.db.commit()
 
 		return {
 			"imported": imported,

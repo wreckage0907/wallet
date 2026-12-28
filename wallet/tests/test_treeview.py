@@ -1,13 +1,7 @@
 # Copyright (c) 2026, girish.raghav2004@gmail.com and contributors
 # For license information, please see license.txt
 
-"""Tests for `wallet.treeview` (audit finding 1).
-
-The framework's tree method listed every user's Wallet Category names, because it runs a
-raw query with no permission check. These tests call it the way an attacker would - by
-its original whitelisted name, through the same override resolution the request handler
-uses - not just the replacement the desk tree view now points at.
-"""
+"""Check owner isolation through both the framework API and Wallet's Desk tree."""
 
 from unittest.mock import patch
 
@@ -52,8 +46,8 @@ class TestTreeChildren(IntegrationTestCase):
 		commit()
 		super().tearDownClass()
 
-	def test_the_framework_method_is_overridden(self):
-		self.assertEqual(frappe.override_whitelisted_method(FRAMEWORK_METHOD), "wallet.treeview.get_children")
+	def test_the_framework_method_is_not_overridden(self):
+		self.assertEqual(frappe.override_whitelisted_method(FRAMEWORK_METHOD), FRAMEWORK_METHOD)
 
 	def test_roots_are_the_callers_own(self):
 		with set_user(self.alice):
@@ -77,6 +71,11 @@ class TestTreeChildren(IntegrationTestCase):
 
 		self.assertEqual(children, [])
 
+	def test_desk_tree_also_restricts_roots_and_children(self):
+		with set_user(self.alice):
+			self.assertEqual(values(get_children("Wallet Category")), {self.alice_root})
+			self.assertEqual(get_children("Wallet Category", parent=self.bob_root), [])
+
 	def test_the_callers_own_node_expands(self):
 		with set_user(self.alice):
 			children = values(get_children("Wallet Category", parent=self.alice_root))
@@ -84,8 +83,6 @@ class TestTreeChildren(IntegrationTestCase):
 		self.assertEqual(children, {self.alice_child})
 
 	def test_get_all_nodes_is_covered_too(self):
-		"""`get_all_nodes` calls whatever `tree_method` the client names, so naming the
-		framework method must still land on the override."""
 		from frappe.desk.treeview import get_all_nodes
 
 		with set_user(self.bob):
@@ -104,9 +101,6 @@ class TestTreeChildren(IntegrationTestCase):
 		self.assertEqual(nodes[0]["expandable"], 0)
 
 	def test_a_doctype_outside_wallet_falls_through_to_the_framework(self):
-		"""The override sits in front of every tree on the site - ERPNext's accounts and
-		warehouses included - so anything that is not a Wallet doctype must reach the
-		framework untouched."""
 		with patch("wallet.treeview.treeview.get_children", return_value=["framework"]) as framework:
 			result = get_children("Warehouse", parent="Stores", include_disabled=True, is_root=False)
 

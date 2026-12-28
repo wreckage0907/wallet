@@ -181,7 +181,9 @@ def check_python_source(path: Path, source: str) -> list[str]:
 
 
 def check_tracked_files() -> list[str]:
-	files = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z"]).decode().split("\0")
+	# Local contract check only. Fixed Git arguments, no shell or caller-supplied input.
+	# nosemgrep: frappe-subprocess-exec
+	files = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
 	errors = []
 	for name in (item for item in files if item):
 		path = ROOT / name

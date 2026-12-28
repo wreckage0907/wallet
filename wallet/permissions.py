@@ -30,7 +30,7 @@ security bug in this app - grep for `get_all` and `frappe.qb` in code review.
 
 Grepping this repo is not enough on its own: framework code that queries on the app's
 behalf can bypass the hooks too. `frappe.desk.treeview.get_children` did exactly that
-for Wallet Category, which is why `wallet/treeview.py` overrides it.
+on older releases. Keep testing the framework endpoint as well as Wallet's Desk tree.
 """
 
 import frappe

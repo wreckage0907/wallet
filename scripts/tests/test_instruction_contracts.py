@@ -67,9 +67,10 @@ class TestInstructionContracts(unittest.TestCase):
 			(root / "notes.md").write_text("Safe documentation")
 			with (
 				patch("scripts.check_instruction_contracts.ROOT", root),
-				patch("subprocess.check_output", return_value=b"bank.XLSX\0renamed.bin\0notes.md\0"),
+				patch("subprocess.check_output", return_value=b"bank.XLSX\0renamed.bin\0notes.md\0") as git,
 			):
 				errors = check_tracked_files()
+			git.assert_called_once_with(["git", "ls-files", "-z"], cwd=root)
 			self.assertEqual([error.split(":")[0] for error in errors], ["bank.XLSX", "renamed.bin"])
 
 	def test_non_wallet_get_all_is_not_treated_as_financial_data(self):

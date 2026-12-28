@@ -1,22 +1,10 @@
 # Copyright (c) 2026, girish.raghav2004@gmail.com and contributors
 # For license information, please see license.txt
 
-"""Owner-aware tree children, replacing `frappe.desk.treeview.get_children` (audit finding 1).
+"""List Wallet tree nodes in title order for Desk.
 
-The framework's `_get_children` builds a raw `frappe.qb` query filtered only on the parent
-field, `docstatus` and `disabled`. It runs no permission query condition and no
-`has_permission` check, so for `Wallet Category` - the app's only tree - it listed every
-user's category names to anyone who opened the tree view or called the method directly.
-
-Pointing the tree view at a different method (`wallet_category_tree.js`) only changes what
-the desk calls. `frappe.desk.treeview.get_children` is still whitelisted, and so is
-`get_all_nodes`, which calls whatever `tree_method` the client names. That is why this is
-registered in `override_whitelisted_methods` as well: both `/api/method/` and
-`/api/v2/method/`, and `get_all_nodes`, resolve through that override.
-
-The query goes through `frappe.get_list`, so it carries the same permission query condition
-as every list view instead of restating the owner filter by hand - Administrator stays
-exempt for the same reason it is exempt everywhere else.
+Frappe's own tree endpoint checks permissions on supported versions. Only the
+Wallet Category view needs this ordering, so leave the global endpoint alone.
 """
 
 import frappe
@@ -25,7 +13,7 @@ from frappe.desk import treeview
 from wallet.permissions import OWNED_DOCTYPES
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def get_children(
 	doctype: str,
 	parent: str = "",

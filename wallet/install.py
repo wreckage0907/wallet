@@ -32,7 +32,6 @@ def after_install() -> None:
 	create_wallet_custom_fields()
 	for user in get_wallet_users():
 		seed_user_defaults(user)
-	frappe.db.commit()
 
 
 def create_wallet_roles() -> None:
@@ -95,12 +94,12 @@ def as_user(user: str):
 	# `restore_default_categories`) pass `frappe.session.user`, and the rest run at
 	# install time or from the `User.after_insert` hook. The swap is bounded by this
 	# context manager and the session is restored in full below.
-	# nosemgrep: frappe-semgrep-rules.rules.security.frappe-setuser
+	# nosemgrep: frappe-setuser
 	frappe.set_user(user)
 	try:
 		yield
 	finally:
-		# nosemgrep: frappe-semgrep-rules.rules.security.frappe-setuser
+		# nosemgrep: frappe-setuser
 		frappe.set_user(original_user)
 		session.sid = original_sid
 		session.data = original_data

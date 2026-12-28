@@ -405,6 +405,16 @@ class TestCachedBalance(IntegrationTestCase):
 
 		self.assertEqual(self.cached(self.bob_account), -1)
 
+	def test_rebuilds_respect_the_callers_transaction(self):
+		frappe.db.set_value("Wallet Account", self.savings, "cached_balance", -1, update_modified=False)
+		for user, rebuild in ((self.alice, rebuild_balances), ("Administrator", rebuild_all_balances)):
+			with self.subTest(user=user), set_user(user):
+				frappe.db.savepoint("before_rebuild")
+				rebuild()
+				self.assertEqual(self.cached(self.savings), 900)
+				frappe.db.rollback(save_point="before_rebuild")
+				self.assertEqual(self.cached(self.savings), -1)
+
 	def test_the_nightly_rebuild_covers_every_user(self):
 		"""It runs as Administrator from the scheduler, which is the one place in this app
 		where crossing the owner boundary is the point."""
