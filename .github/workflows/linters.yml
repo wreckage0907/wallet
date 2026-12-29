@@ -17,10 +17,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           check-latest: true
@@ -42,23 +42,23 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
           cache: pip
 
       - name: Check out Frappe rules
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: frappe/semgrep-rules
           ref: 81a6e3d47a328249e8ddf04c586e493dd5553002
           path: frappe-semgrep-rules
 
       - name: Check out Python correctness rules
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: semgrep/semgrep-rules
           ref: bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3
@@ -83,8 +83,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
           cache: pip
